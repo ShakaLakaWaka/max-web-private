@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; frame-src 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <title>Нет сети — Max Web Private</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #ffffff;
+      --fg: #111827;
+      --muted: #5f6672;
+      --line: #e5e7eb;
+      --soft: #f6f7f8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      color: var(--fg);
+      background:
+        radial-gradient(60rem 40rem at 15% -10%, #eef1f5 0%, rgba(238, 241, 245, 0) 55%),
+        radial-gradient(40rem 30rem at 110% 110%, #f0f7f2 0%, rgba(240, 247, 242, 0) 55%),
+        var(--bg);
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .card {
+      width: min(100%, 560px);
+      padding: clamp(24px, 6vw, 40px);
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      box-shadow: 0 24px 80px rgba(17, 24, 39, .10);
+      text-align: center;
+    }
+
+    .mark {
+      display: inline-grid;
+      place-items: center;
+      width: 66px;
+      height: 66px;
+      margin-bottom: 20px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--soft);
+      color: var(--fg);
+      font-size: 1.7rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 6vw, 2rem);
+      letter-spacing: -.03em;
+    }
+
+    p {
+      margin: 14px auto 0;
+      max-width: 44ch;
+      color: var(--muted);
+      font-size: .95rem;
+      line-height: 1.65;
+    }
+
+    .retry {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 54px;
+      margin-top: 26px;
+      padding: 14px 22px;
+      border-radius: 16px;
+      background: var(--fg);
+      color: #ffffff;
+      font-size: .98rem;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 10px 26px rgba(17, 24, 39, .20);
+    }
+
+    .retry:hover {
+      background: #1f2937;
+    }
+
+    .retry:focus-visible {
+      outline: 3px solid #93c5fd;
+      outline-offset: 3px;
+    }
+
+    .note {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      color: #7b8290;
+      font-size: .8rem;
+      line-height: 1.55;
+    }
+  </style>
+</head>
+<body>
+  <main class="card" aria-labelledby="offline-title">
+    <div class="mark" aria-hidden="true">!</div>
+    <h1 id="offline-title">Нет соединения</h1>
+    <p>
+      Оболочка Max Web Private загружена из локального кэша, но сеть сейчас
+      недоступна. Веб-версия Max без интернета работать не может.
+    </p>
+    <p>
+      Мы намеренно не кэшируем web.max.ru и переписку, поэтому офлайн-доступ
+      к чатам не предусмотрен.
+    </p>
+    <a class="retry" href="./index.html">Повторить</a>
+    <p class="note">
+      Когда соединение появится, нажмите «Повторить» и затем «Открыть Max Web».
+    </p>
+  </main>
+</body>
+</html>

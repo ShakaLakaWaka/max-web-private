@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+  <!--
+    Архитектурное решение по приватности:
+
+    1. Оболочка не запрашивает разрешения: здесь нет вызовов Permissions API,
+       getUserMedia, Geolocation API, Contacts Picker, файловых полей и т.п.
+       Разрешения может запрашивать только сам web.max.ru — уже после перехода
+       и, как правило, после явного действия пользователя (например, отправки файла).
+
+    2. iframe НЕ используется. На момент создания (14.12.2026) web.max.ru отдаёт
+       X-Frame-Options: DENY и Content-Security-Policy: frame-ancestors 'none'.
+       Атрибут sandbox не может отменить эти запреты, поэтому iframe с Max либо
+       не загрузится вовсе, либо не сможет работать с файлами. Выбран прямой
+       top-level переход по кнопке (без iframe), чтобы сохранить штатный интерфейс
+       Max и отправку фото/видео/документов через его собственное файловое поле.
+
+    3. В manifest.json поле start_url: https://web.max.ru оставлено буквально по
+       ТЗ. Chromium/Edge считают кросс-доменный start_url невалидным
+       (start-url-not-valid) и блокируют установку PWA. Поэтому рабочий манифест,
+       подключённый ниже, — manifest.installable.json с локальным start_url;
+       установленное приложение открывает этот экран и переходит на Max по кнопке.
+       Подробности и способ вернуть буквальный вариант — в README.
+
+    4. Service Worker контролирует только этот origin. Он не перехватывает и не
+       кэширует запросы к web.max.ru; офлайн-заглушка относится только к оболочке.
+  -->
+
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Приватная PWA-оболочка для веб-версии Max: без запросов разрешений и без кэширования переписки.">
+
+  <title>Max Web Private</title>
+
+  <!-- manifest.json сохранён по ТЗ; для фактической установки нужен same-origin start_url. -->
+  <link rel="manifest" href="./manifest.installable.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #ffffff;
+      --fg: #111827;
+      --muted: #5f6672;
+      --line: #e5e7eb;
+      --card: #ffffff;
+      --shadow: 0 24px 80px rgba(17, 24, 39, .10);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      color: var(--fg);
+      background:
+        radial-gradient(60rem 40rem at 15% -10%, #eef1f5 0%, rgba(238, 241, 245, 0) 55%),
+        radial-gradient(40rem 30rem at 110% 110%, #f0f7f2 0%, rgba(240, 247, 242, 0) 55%),
+        var(--bg);
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    .shell {
+      width: min(100%, 620px);
+    }
+
+    .card {
+      padding: clamp(24px, 6vw, 40px);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand__icon {
+      flex: 0 0 auto;
+      width: 60px;
+      height: 60px;
+      border: 1px solid rgba(17, 24, 39, .08);
+      border-radius: 16px;
+      box-shadow: 0 6px 18px rgba(17, 24, 39, .12);
+    }
+
+    .eyebrow {
+      margin: 0 0 5px;
+      color: #6b7280;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.65rem, 6vw, 2.25rem);
+      line-height: 1.08;
+      letter-spacing: -.035em;
+    }
+
+    .lead {
+      margin: 22px 0 24px;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.65;
+    }
+
+    .open {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-height: 56px;
+      padding: 15px 22px;
+      border-radius: 16px;
+      background: var(--fg);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 10px 26px rgba(17, 24, 39, .20);
+      transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+
+    .open:hover {
+      background: #1f2937;
+      transform: translateY(-1px);
+      box-shadow: 0 14px 32px rgba(17, 24, 39, .24);
+    }
+
+    .open:active {
+      transform: translateY(0);
+    }
+
+    .open:focus-visible,
+    .retry:focus-visible {
+      outline: 3px solid #93c5fd;
+      outline-offset: 3px;
+    }
+
+    .open__arrow {
+      font-size: 1.15em;
+      line-height: 1;
+      transition: transform .16s ease;
+    }
+
+    .open:hover .open__arrow {
+      transform: translateX(3px);
+    }
+
+    .fineprint {
+      margin: 14px 2px 0;
+      color: #6b7280;
+      font-size: .86rem;
+      line-height: 1.55;
+    }
+
+    .facts {
+      display: grid;
+      gap: 14px;
+      margin: 24px 0 0;
+      padding: 22px 0 0;
+      border-top: 1px solid var(--line);
+      list-style: none;
+    }
+
+    .facts li {
+      display: grid;
+      grid-template-columns: 26px 1fr;
+      gap: 11px;
+      color: var(--muted);
+      font-size: .9rem;
+      line-height: 1.55;
+    }
+
+    .fact__num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      margin-top: 1px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      color: var(--fg);
+      font-size: .68rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .facts strong {
+      color: var(--fg);
+      font-weight: 650;
+    }
+
+    .footer {
+      margin: 16px 0 0;
+      text-align: center;
+      color: #8a919c;
+      font-size: .76rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding: 12px;
+      }
+
+      .card {
+        padding: 22px;
+      }
+
+      .brand__icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+      }
+
+      .lead {
+        margin: 18px 0 20px;
+      }
+
+      .facts {
+        gap: 12px;
+        margin-top: 20px;
+        padding-top: 18px;
+      }
+
+      .footer {
+        margin-top: 12px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="card" aria-labelledby="app-title">
+      <header class="brand">
+        <img class="brand__icon" src="./icons/icon-192.png" width="192" height="192"
+             alt="" decoding="async">
+        <div>
+          <p class="eyebrow">Приватная оболочка</p>
+          <h1 id="app-title">Max Web Private</h1>
+        </div>
+      </header>
+
+      <p class="lead">
+        Открывает веб-версию Max в текущем окне. Это только локальная оболочка:
+        она не запрашивает доступ к камере, микрофону, геолокации, контактам или
+        файлам и не сохраняет переписку.
+      </p>
+
+      <a class="open" href="https://web.max.ru/" target="_self" rel="noopener noreferrer">
+        Открыть Max Web
+        <span class="open__arrow" aria-hidden="true">→</span>
+      </a>
+
+      <p class="fineprint">
+        Переход выполняется только по нажатию. Разрешения запрашивает сам
+        web.max.ru; браузер показывает такие запросы в ответ на ваши действия.
+        Файлы выбираются вручную в стандартном интерфейсе Max.
+      </p>
+
+      <noscript>
+        <p class="fineprint">
+          JavaScript отключён. Кнопка перехода на Max работает, но Service Worker
+          и офлайн-заглушка оболочки зарегистрированы не будут.
+        </p>
+      </noscript>
+
+      <ul class="facts">
+        <li>
+          <span class="fact__num" aria-hidden="true">01</span>
+          <span><strong>Без запросов разрешений.</strong> Оболочка не использует
+          Permissions API, камеру, микрофон, геолокацию, контакты и файловые поля.</span>
+        </li>
+        <li>
+          <span class="fact__num" aria-hidden="true">02</span>
+          <span><strong>Минимальный кэш.</strong> Service Worker хранит только
+          статические файлы оболочки и офлайн-заглушку.</span>
+        </li>
+        <li>
+          <span class="fact__num" aria-hidden="true">03</span>
+          <span><strong>Без кэша Max.</strong> Запросы к web.max.ru не
+          перехватываются и не кэшируются этим приложением; переписка в кэш
+          оболочки не попадает.</span>
+        </li>
+      </ul>
+    </section>
+
+    <p class="footer">
+      Неофициальная оболочка. Не аффилирована с Max.<br>
+      Max Web Private · v1.0.0
+    </p>
+  </main>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
